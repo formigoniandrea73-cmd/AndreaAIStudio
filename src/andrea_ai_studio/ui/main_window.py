@@ -25,6 +25,13 @@ from andrea_ai_studio.core.face_swap import (
     FaceSwapValidationError,
     create_face_swap_job,
 )
+from andrea_ai_studio.core.facefusion_connector import (
+    FaceFusionInstallation,
+    discover_facefusion,
+    inspect_facefusion_root,
+    load_facefusion_config,
+    save_facefusion_config,
+)
 from andrea_ai_studio.core.settings import get_app_paths
 
 
@@ -106,8 +113,8 @@ class DashboardPage(QWidget):
         cards.addWidget(
             self._create_card(
                 "Face Swap",
-                "Preparazione reale dei lavori e verifica automatica",
-                "Base operativa",
+                "Preparazione lavori e collegamento FaceFusion",
+                "Connector attivo",
             )
         )
         cards.addWidget(
@@ -134,7 +141,7 @@ class DashboardPage(QWidget):
         recent_layout.setContentsMargins(20, 18, 20, 18)
 
         placeholder = QLabel(
-            "I nuovi lavori Face Swap verranno salvati automaticamente "
+            "I lavori Face Swap vengono salvati automaticamente "
             "nella cartella del progetto."
         )
         placeholder.setObjectName("emptyState")
@@ -234,9 +241,7 @@ class FaceSwapPage(QWidget):
         options_note.setObjectName("mutedText")
         options_note.setWordWrap(True)
 
-        output_note = QLabel(
-            f"Cartella lavori: {self.jobs_root}"
-        )
+        output_note = QLabel(f"Cartella lavori: {self.jobs_root}")
         output_note.setObjectName("mutedText")
         output_note.setWordWrap(True)
 
@@ -328,9 +333,8 @@ class FaceSwapPage(QWidget):
         self.progress.setValue(100)
         self.open_folder_button.setEnabled(True)
         self.status.setText(
-            "Lavoro pronto. File di configurazione creato in:\n"
-            f"{job.metadata_path}\n"
-            "Il collegamento al motore FaceFusion sarà il prossimo passo."
+            "Lavoro pronto. Configurazione creata in:\n"
+            f"{job.metadata_path}"
         )
 
         QMessageBox.information(
@@ -351,6 +355,167 @@ class FaceSwapPage(QWidget):
             return
 
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(directory)))
+
+
+class FaceFusionSettingsPage(QWidget):
+    def __init__(
+        self,
+        config_path: Path,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+
+        self.config_path = Path(config_path)
+        self.installation: FaceFusionInstallation | None = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(32, 28, 32, 28)
+        root.setSpacing(18)
+
+        title = QLabel("Impostazioni FaceFusion")
+        title.setObjectName("pageTitle")
+
+        subtitle = QLabel(
+            "Rileva automaticamente FaceFusion oppure seleziona "
+            "manualmente la sua cartella."
+        )
+        subtitle.setObjectName("pageSubtitle")
+        subtitle.setWordWrap(True)
+
+        panel = QFrame()
+        panel.setObjectName("panel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(20, 18, 20, 18)
+        panel_layout.setSpacing(12)
+
+        self.status = QLabel("Configurazione non ancora verificata")
+        self.status.setObjectName("statusText")
+        self.status.setWordWrap(True)
+
+        auto_button = QPushButton("RILEVA AUTOMATICAMENTE")
+        auto_button.setObjectName("primaryButton")
+        auto_button.clicked.connect(self._auto_detect)
+
+        choose_button = QPushButton("SCEGLI CARTELLA FACEFUSION")
+        choose_button.setObjectName("secondaryButton")
+        choose_button.clicked.connect(self._choose_folder)
+
+        self.save_button = QPushButton("SALVA CONFIGURAZIONE")
+        self.save_button.setObjectName("secondaryButton")
+        self.save_button.setEnabled(False)
+        self.save_button.clicked.connect(self._save)
+
+        buttons = QHBoxLayout()
+        buttons.addWidget(auto_button)
+        buttons.addWidget(choose_button)
+        buttons.addWidget(self.save_button)
+
+        panel_layout.addWidget(self.status)
+        panel_layout.addLayout(buttons)
+
+        root.addWidget(title)
+        root.addWidget(subtitle)
+        root.addWidget(panel)
+        root.addStretch(1)
+
+        self._load_existing()
+
+    def _load_existing(self) -> None:
+        installation = load_facefusion_config(self.config_path)
+        if installation is None:
+            return
+
+        self._set_installation(installation, "Configurazione caricata")
+
+    def _auto_detect(self) -> None:
+        installations = discover_facefusion()
+
+        if not installations:
+            self.installation = None
+            self.save_button.setEnabled(False)
+            self.status.setText(
+                "FaceFusion non è stato trovato automaticamente. "
+                "Usa il pulsante per scegliere la cartella."
+            )
+            return
+
+        self._set_installation(
+            installations[0],
+            "FaceFusion rilevato automaticamente",
+        )
+
+    def _choose_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(
+            self,
+            "Seleziona la cartella principale di FaceFusion",
+            str(Path.home()),
+        )
+
+        if not folder:
+            return
+
+        installation = inspect_facefusion_root(Path(folder))
+
+        if installation is None:
+            self.installation = None
+            self.save_button.setEnabled(False)
+            QMessageBox.warning(
+                self,
+                "Installazione non riconosciuta",
+                "Nella cartella selezionata non è stato trovato "
+                "un launcher FaceFusion valido.",
+            )
+            return
+
+        self._set_installation(
+            installation,
+            "FaceFusion selezionato manualmente",
+        )
+
+    def _set_installation(
+        self,
+        installation: FaceFusionInstallation,
+        prefix: str,
+    ) -> None:
+        self.installation = installation
+        self.save_button.setEnabled(True)
+        python_text = (
+            str(installation.python_executable)
+            if installation.python_executable
+            else "Python dedicato non rilevato"
+        )
+
+        self.status.setText(
+            f"{prefix}\n\n"
+            f"Cartella: {installation.root}\n"
+            f"Launcher: {installation.launcher}\n"
+            f"Python: {python_text}\n"
+            f"Backend suggerito: {installation.backend}\n"
+            f"Dettagli: {installation.details}"
+        )
+
+    def _save(self) -> None:
+        if self.installation is None:
+            return
+
+        try:
+            saved_path = save_facefusion_config(
+                self.installation,
+                self.config_path,
+            )
+        except OSError as exc:
+            QMessageBox.critical(
+                self,
+                "Errore salvataggio",
+                f"Impossibile salvare la configurazione:\n{exc}",
+            )
+            return
+
+        QMessageBox.information(
+            self,
+            "Configurazione salvata",
+            f"Configurazione FaceFusion salvata in:\n{saved_path}",
+        )
 
 
 class PlaceholderPage(QWidget):
@@ -396,7 +561,7 @@ class MainWindow(QMainWindow):
         ("Face Swap", "Sostituzione volto nei video"),
         ("Upscaling", "Miglioramento video e immagini"),
         ("Traduzione", "Audio e sottotitoli"),
-        ("Impostazioni", "Configurazione applicazione"),
+        ("Impostazioni", "Configurazione FaceFusion"),
     )
 
     def __init__(self) -> None:
@@ -404,6 +569,9 @@ class MainWindow(QMainWindow):
 
         self.paths = get_app_paths()
         self.jobs_root = self._resolve_jobs_root()
+        self.facefusion_config_path = (
+            self.jobs_root.parent / "facefusion_config.json"
+        )
 
         self.setWindowTitle("Andrea AI Studio Ultimate Edition")
         self.setMinimumSize(1100, 700)
@@ -461,11 +629,7 @@ class MainWindow(QMainWindow):
             )
         )
         pages.addWidget(
-            PlaceholderPage(
-                "Impostazioni",
-                "Configura cartelle, prestazioni e "
-                "preferenze dell'applicazione.",
-            )
+            FaceFusionSettingsPage(self.facefusion_config_path)
         )
 
         return pages
@@ -499,7 +663,7 @@ class MainWindow(QMainWindow):
 
         self.navigation.currentRowChanged.connect(self._change_page)
 
-        version = QLabel("Versione 0.3.0-alpha")
+        version = QLabel("Versione 0.4.0-alpha")
         version.setObjectName("versionLabel")
 
         layout.addWidget(brand)
