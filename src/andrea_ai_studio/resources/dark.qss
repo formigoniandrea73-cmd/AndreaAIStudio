@@ -1,1 +1,115 @@
-QMainWindow,QWidget{background-color:#111318;color:#f3f4f6;font-family:"Segoe UI";font-size:15px;} QLabel#title{font-size:38px;font-weight:700;} QLabel#subtitle{color:#aeb4c0;font-size:19px;} QFrame#fileSelector{background-color:#1b1f27;border:1px solid #343a46;border-radius:14px;padding:14px;} QPushButton{background-color:#303744;border:1px solid #454e5e;border-radius:10px;padding:12px 18px;font-weight:600;} QPushButton:hover{background-color:#3a4352;} QPushButton#startButton{background-color:#2369e8;border:none;font-size:20px;} QPushButton#startButton:hover{background-color:#2d78f3;} QProgressBar{background-color:#1b1f27;border:1px solid #343a46;border-radius:8px;min-height:20px;text-align:center;} QProgressBar::chunk{background-color:#2369e8;border-radius:7px;} QLabel#status{color:#aeb4c0;}
+QMainWindow, QWidget#appShell, QStackedWidget#pageStack {
+    background-color: #10131a;
+    color: #f5f7fa;
+    font-family: "Segoe UI";
+    font-size: 14px;
+}
+QFrame#sidebar {
+    background-color: #171b24;
+    border-right: 1px solid #2c3340;
+}
+QLabel#brand {
+    color: #ffffff;
+    font-size: 23px;
+    font-weight: 800;
+}
+QLabel#edition {
+    color: #6ea1ff;
+    font-size: 11px;
+    font-weight: 700;
+}
+QLabel#versionLabel {
+    color: #707887;
+    font-size: 11px;
+}
+QListWidget#navigation {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #b7beca;
+}
+QListWidget#navigation::item {
+    border-radius: 9px;
+    padding: 13px 14px;
+    margin: 2px 0;
+}
+QListWidget#navigation::item:hover {
+    background-color: #222834;
+    color: #ffffff;
+}
+QListWidget#navigation::item:selected {
+    background-color: #2868df;
+    color: #ffffff;
+    font-weight: 700;
+}
+QLabel#pageTitle {
+    color: #ffffff;
+    font-size: 30px;
+    font-weight: 750;
+}
+QLabel#pageSubtitle {
+    color: #a9b0bc;
+    font-size: 15px;
+}
+QLabel#sectionTitle, QLabel#cardTitle {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+}
+QLabel#cardDescription, QLabel#mutedText, QLabel#selectorPath, QLabel#statusText {
+    color: #a9b0bc;
+}
+QLabel#selectorTitle {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 650;
+}
+QLabel#badge {
+    color: #8fb4ff;
+    background-color: #1d3156;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+}
+QLabel#emptyState {
+    color: #7f8794;
+    font-size: 15px;
+}
+QFrame#toolCard, QFrame#panel, QFrame#fileSelector {
+    background-color: #191e27;
+    border: 1px solid #2c3441;
+    border-radius: 14px;
+}
+QPushButton {
+    background-color: #2a313d;
+    color: #ffffff;
+    border: 1px solid #3b4555;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-weight: 650;
+}
+QPushButton:hover {
+    background-color: #343d4b;
+}
+QPushButton#primaryButton {
+    background-color: #2868df;
+    border: none;
+    font-size: 16px;
+    font-weight: 750;
+}
+QPushButton#primaryButton:hover {
+    background-color: #3375ec;
+}
+QProgressBar {
+    background-color: #191e27;
+    border: 1px solid #2c3441;
+    border-radius: 8px;
+    min-height: 19px;
+    text-align: center;
+    color: #ffffff;
+}
+QProgressBar::chunk {
+    background-color: #2868df;
+    border-radius: 7px;
+}

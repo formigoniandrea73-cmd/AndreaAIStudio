@@ -1,1 +1,3 @@
-__version__ = "0.1.0"
+"""Andrea AI Studio Ultimate Edition."""
+
+__version__ = "0.2.0"
