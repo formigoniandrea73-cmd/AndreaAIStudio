@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "andrea-ai-studio"
+version = "0.1.0"
+description = "Andrea AI Studio Ultimate Edition"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+authors = [{ name = "Andrea Formigoni" }]
+dependencies = [
+  "PySide6>=6.8,<7",
+  "loguru>=0.7,<1",
+  "platformdirs>=4.3,<5",
+  "psutil>=6,<8"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<10",
+  "pytest-qt>=4.4,<5",
+  "pyinstaller>=6.10,<7",
+  "ruff>=0.9,<1"
+]
+
+[project.scripts]
+andrea-ai-studio = "andrea_ai_studio.__main__:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+andrea_ai_studio = ["resources/*.qss"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
