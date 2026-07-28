@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -19,6 +21,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from andrea_ai_studio.core.face_swap import (
+    FaceSwapValidationError,
+    create_face_swap_job,
+)
 from andrea_ai_studio.core.settings import get_app_paths
 
 
@@ -70,8 +76,11 @@ class FileSelector(QFrame):
         )
 
         if filename:
-            self.selected_path = Path(filename)
-            self.path_label.setText(str(self.selected_path))
+            self.set_path(Path(filename))
+
+    def set_path(self, path: Path) -> None:
+        self.selected_path = Path(path)
+        self.path_label.setText(str(self.selected_path))
 
 
 class DashboardPage(QWidget):
@@ -97,19 +106,22 @@ class DashboardPage(QWidget):
         cards.addWidget(
             self._create_card(
                 "Face Swap",
-                "Sostituzione del volto nei video",
+                "Preparazione reale dei lavori e verifica automatica",
+                "Base operativa",
             )
         )
         cards.addWidget(
             self._create_card(
                 "Upscaling",
                 "Miglioramento della qualità video",
+                "In preparazione",
             )
         )
         cards.addWidget(
             self._create_card(
                 "Traduzione",
                 "Audio e sottotitoli multilingua",
+                "In preparazione",
             )
         )
 
@@ -118,16 +130,16 @@ class DashboardPage(QWidget):
 
         recent = QFrame()
         recent.setObjectName("panel")
-
         recent_layout = QVBoxLayout(recent)
         recent_layout.setContentsMargins(20, 18, 20, 18)
 
         placeholder = QLabel(
-            "Nessun progetto recente.\n"
-            "Avvia il tuo primo lavoro dalla sezione Face Swap."
+            "I nuovi lavori Face Swap verranno salvati automaticamente "
+            "nella cartella del progetto."
         )
         placeholder.setObjectName("emptyState")
         placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        placeholder.setWordWrap(True)
         placeholder.setMinimumHeight(180)
 
         recent_layout.addWidget(placeholder)
@@ -139,7 +151,11 @@ class DashboardPage(QWidget):
         root.addWidget(recent, 1)
 
     @staticmethod
-    def _create_card(title: str, description: str) -> QFrame:
+    def _create_card(
+        title: str,
+        description: str,
+        state_text: str,
+    ) -> QFrame:
         card = QFrame()
         card.setObjectName("toolCard")
         card.setMinimumHeight(135)
@@ -155,23 +171,27 @@ class DashboardPage(QWidget):
         description_label.setObjectName("cardDescription")
         description_label.setWordWrap(True)
 
-        state = QLabel("In preparazione")
+        state = QLabel(state_text)
         state.setObjectName("badge")
 
         layout.addWidget(title_label)
         layout.addWidget(description_label)
         layout.addStretch()
-        layout.addWidget(
-            state,
-            alignment=Qt.AlignmentFlag.AlignLeft,
-        )
+        layout.addWidget(state, alignment=Qt.AlignmentFlag.AlignLeft)
 
         return card
 
 
 class FaceSwapPage(QWidget):
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        jobs_root: Path,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
+
+        self.jobs_root = Path(jobs_root)
+        self.current_job_directory: Path | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(32, 28, 32, 28)
@@ -181,8 +201,8 @@ class FaceSwapPage(QWidget):
         title.setObjectName("pageTitle")
 
         subtitle = QLabel(
-            "Seleziona un volto e un video. Il motore di elaborazione "
-            "verrà collegato nel prossimo modulo."
+            "Seleziona un volto e un video. Il programma verifica i file "
+            "e prepara automaticamente il lavoro."
         )
         subtitle.setObjectName("pageSubtitle")
         subtitle.setWordWrap(True)
@@ -214,13 +234,29 @@ class FaceSwapPage(QWidget):
         options_note.setObjectName("mutedText")
         options_note.setWordWrap(True)
 
+        output_note = QLabel(
+            f"Cartella lavori: {self.jobs_root}"
+        )
+        output_note.setObjectName("mutedText")
+        output_note.setWordWrap(True)
+
         options_layout.addWidget(options_title)
         options_layout.addWidget(options_note)
+        options_layout.addWidget(output_note)
 
-        self.start_button = QPushButton("AVVIA ELABORAZIONE")
+        self.start_button = QPushButton("PREPARA LAVORO FACE SWAP")
         self.start_button.setObjectName("primaryButton")
         self.start_button.setMinimumHeight(54)
-        self.start_button.clicked.connect(self._start)
+        self.start_button.clicked.connect(self._prepare_job)
+
+        self.open_folder_button = QPushButton("APRI CARTELLA LAVORO")
+        self.open_folder_button.setObjectName("secondaryButton")
+        self.open_folder_button.setEnabled(False)
+        self.open_folder_button.clicked.connect(self._open_job_folder)
+
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.start_button, 1)
+        buttons.addWidget(self.open_folder_button)
 
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
@@ -228,6 +264,7 @@ class FaceSwapPage(QWidget):
 
         self.status = QLabel("Pronto")
         self.status.setObjectName("statusText")
+        self.status.setWordWrap(True)
 
         root.addWidget(title)
         root.addWidget(subtitle)
@@ -235,32 +272,85 @@ class FaceSwapPage(QWidget):
         root.addWidget(self.video_selector)
         root.addWidget(options_panel)
         root.addStretch(1)
-        root.addWidget(self.start_button)
+        root.addLayout(buttons)
         root.addWidget(self.progress)
         root.addWidget(self.status)
 
-    def _start(self) -> None:
-        missing: list[str] = []
-
+    def _prepare_job(self) -> None:
         if self.face_selector.selected_path is None:
-            missing.append("l'immagine del volto")
-
-        if self.video_selector.selected_path is None:
-            missing.append("il video di destinazione")
-
-        if missing:
             QMessageBox.warning(
                 self,
-                "File mancanti",
-                "Seleziona prima " + " e ".join(missing) + ".",
+                "Immagine mancante",
+                "Seleziona prima l'immagine del volto.",
             )
             return
 
-        self.progress.setValue(10)
+        if self.video_selector.selected_path is None:
+            QMessageBox.warning(
+                self,
+                "Video mancante",
+                "Seleziona prima il video di destinazione.",
+            )
+            return
+
+        self.start_button.setEnabled(False)
+        self.progress.setValue(15)
+        self.status.setText("Verifica dei file in corso...")
+
+        try:
+            job = create_face_swap_job(
+                face_path=self.face_selector.selected_path,
+                video_path=self.video_selector.selected_path,
+                jobs_root=self.jobs_root,
+            )
+        except FaceSwapValidationError as exc:
+            self.progress.setValue(0)
+            self.status.setText("Verifica non riuscita.")
+            QMessageBox.warning(
+                self,
+                "File non valido",
+                str(exc),
+            )
+            return
+        except OSError as exc:
+            self.progress.setValue(0)
+            self.status.setText("Impossibile creare la cartella di lavoro.")
+            QMessageBox.critical(
+                self,
+                "Errore cartella",
+                f"Non è stato possibile preparare il lavoro:\n{exc}",
+            )
+            return
+        finally:
+            self.start_button.setEnabled(True)
+
+        self.current_job_directory = job.output_directory
+        self.progress.setValue(100)
+        self.open_folder_button.setEnabled(True)
         self.status.setText(
-            "File verificati. Il motore Face Swap verrà "
-            "collegato nel prossimo modulo."
+            "Lavoro pronto. File di configurazione creato in:\n"
+            f"{job.metadata_path}\n"
+            "Il collegamento al motore FaceFusion sarà il prossimo passo."
         )
+
+        QMessageBox.information(
+            self,
+            "Lavoro preparato",
+            "Il lavoro Face Swap è stato creato correttamente.\n\n"
+            f"Cartella:\n{job.output_directory}",
+        )
+
+    def _open_job_folder(self) -> None:
+        if self.current_job_directory is None:
+            return
+
+        directory = self.current_job_directory.resolve()
+
+        if os.name == "nt":
+            os.startfile(str(directory))  # type: ignore[attr-defined]
+            return
+
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(directory)))
 
 
 class PlaceholderPage(QWidget):
@@ -313,6 +403,7 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.paths = get_app_paths()
+        self.jobs_root = self._resolve_jobs_root()
 
         self.setWindowTitle("Andrea AI Studio Ultimate Edition")
         self.setMinimumSize(1100, 700)
@@ -337,12 +428,24 @@ class MainWindow(QMainWindow):
 
         self._load_stylesheet()
 
+    def _resolve_jobs_root(self) -> Path:
+        for attribute in (
+            "data_dir",
+            "projects_dir",
+            "workspace_dir",
+        ):
+            value = getattr(self.paths, attribute, None)
+            if value:
+                return Path(value) / "face_swap_jobs"
+
+        return Path.home() / "AndreaAIStudio" / "face_swap_jobs"
+
     def _build_pages(self) -> QStackedWidget:
         pages = QStackedWidget()
         pages.setObjectName("pageStack")
 
         pages.addWidget(DashboardPage())
-        pages.addWidget(FaceSwapPage())
+        pages.addWidget(FaceSwapPage(self.jobs_root))
         pages.addWidget(
             PlaceholderPage(
                 "Upscaling",
@@ -396,7 +499,7 @@ class MainWindow(QMainWindow):
 
         self.navigation.currentRowChanged.connect(self._change_page)
 
-        version = QLabel("Versione 0.2.0-alpha")
+        version = QLabel("Versione 0.3.0-alpha")
         version.setObjectName("versionLabel")
 
         layout.addWidget(brand)
