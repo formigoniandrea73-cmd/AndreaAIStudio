@@ -1,0 +1,62 @@
+ANDREA AI STUDIO - FACEFUSION STABLE 000008
+
+Questa versione è stata costruita analizzando direttamente il codice
+reale contenuto nello ZIP src.zip.
+
+CORREZIONI PRINCIPALI
+
+- Allineamento completo tra:
+  facefusion_connector.py
+  facefusion_runner.py
+  test FaceFusion
+
+- Rilevamento automatico del Python corretto:
+  C:\Users\formi\miniconda3\envs\facefusion\python.exe
+
+- Nessuna dipendenza dal PATH di Windows.
+
+- FaceFusion viene considerato valido soltanto quando:
+  il launcher esiste;
+  il Python dell'ambiente esiste;
+  sono presenti tqdm, numpy, OpenCV e onnxruntime.
+
+- Il runner non usa più automaticamente il Python generico.
+  Se l'ambiente FaceFusion non è valido, l'esecuzione viene bloccata
+  con un messaggio chiaro.
+
+- Il backend viene rilevato interrogando i provider reali di ONNX Runtime:
+  OpenVINO, DirectML, CUDA oppure CPU.
+
+- I vecchi test che richiedevano funzioni obsolete sono stati
+  sostituiti con test coerenti con l'architettura attuale.
+
+VERIFICA ESEGUITA PRIMA DELLA CONSEGNA
+
+15 test principali del connettore, runner, Face Swap e impostazioni:
+15 passed
+
+Il test grafico completo verrà eseguito dal BAT sul tuo PC,
+dove PySide6 è installato nella cartella .venv.
+
+INSTALLAZIONE
+
+1. Estrai tutti i file dello ZIP dentro:
+   C:\Progetti\AndreaAIStudio
+
+2. Apri PowerShell nella stessa cartella.
+
+3. Esegui:
+   .\AGGIORNA_FACEFUSION_STABLE_000008.bat
+
+4. Dopo l'avvio apri Impostazioni e premi:
+   RILEVA E VERIFICA
+
+5. Controlla che Python sia:
+   C:\Users\formi\miniconda3\envs\facefusion\python.exe
+
+6. Salva la configurazione.
+
+BACKUP
+
+I file precedenti vengono conservati in:
+C:\Progetti\AndreaAIStudio\backups\000008

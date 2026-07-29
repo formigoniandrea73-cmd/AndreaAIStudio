@@ -1,0 +1,46 @@
+ANDREA AI STUDIO - FACEFUSION TEST FIX 000008.2
+
+CAUSA REALE DEL PROBLEMA
+
+Il test test_discovery_orders_valid_installation_first creava due
+installazioni FaceFusion temporanee:
+
+- una senza ambiente Python locale;
+- una con venv locale.
+
+Sul tuo computer il connettore trovava però anche il vero ambiente:
+
+C:\Users\formi\miniconda3\envs\facefusion\python.exe
+
+Per questo la prima installazione temporanea veniva considerata valida:
+il test dipendeva involontariamente dalla configurazione reale del PC.
+
+CORREZIONE
+
+Il test ora disattiva soltanto per la durata della prova la ricerca
+degli ambienti Conda reali. In questo modo verifica correttamente che:
+
+- l'installazione con venv locale venga ordinata per prima;
+- l'installazione senza Python resti non valida.
+
+Il codice di produzione non viene alterato.
+FaceFusion continuerà a usare normalmente il tuo ambiente Conda.
+
+VERIFICA
+
+Sul progetto completo ricevuto:
+
+17 test non grafici superati.
+
+Il BAT esegue sul tuo PC anche il test grafico PySide6, per un totale
+atteso di 18 test superati.
+
+INSTALLAZIONE
+
+Estrai tutti i file in:
+
+C:\Progetti\AndreaAIStudio
+
+Poi esegui:
+
+.\AGGIORNA_FACEFUSION_TESTFIX_000008_2.bat

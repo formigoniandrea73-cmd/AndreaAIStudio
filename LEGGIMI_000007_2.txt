@@ -1,0 +1,29 @@
+ANDREA AI STUDIO - COMPATIBILITÀ 000007.2
+
+Corregge il test:
+test_discovery_orders_best_installation_first
+
+Errore precedente:
+AttributeError: il modulo non disponeva di
+_environment_variable_candidates
+
+La versione 000007.2:
+- ripristina _environment_variable_candidates;
+- ripristina _known_path_candidates;
+- mantiene il rilevamento automatico di:
+  %USERPROFILE%\miniconda3\envs\facefusion\python.exe
+- non modifica FaceFusion;
+- non annulla il Conda Binding 000007.1;
+- esegue l'intera suite di test.
+
+ISTRUZIONI
+
+1. Estrarre tutti i file nella cartella:
+   C:\Progetti\AndreaAIStudio
+
+2. Eseguire:
+   .\AGGIORNA_COMPATIBILITA_000007_2.bat
+
+3. Al termine verificare nell'app:
+   Python:
+   C:\Users\formi\miniconda3\envs\facefusion\python.exe

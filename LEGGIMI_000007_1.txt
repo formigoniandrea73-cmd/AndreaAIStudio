@@ -1,0 +1,28 @@
+ANDREA AI STUDIO - CONDA BINDING 000007.1
+
+Questa correzione collega automaticamente:
+
+FaceFusion:
+C:\FaceFusion_Automatico\facefusion\facefusion.py
+
+Python:
+%USERPROFILE%\miniconda3\envs\facefusion\python.exe
+
+Il rilevamento non dipende dal PATH di Windows.
+
+Vengono verificati:
+- Python dell'ambiente FaceFusion;
+- tqdm;
+- numpy;
+- OpenCV;
+- backend OpenVINO, DirectML, CUDA o ONNX Runtime.
+
+La configurazione precedente viene rimossa per forzare una nuova rilevazione.
+Un backup viene creato in backups\000007_1.
+
+Dopo l'avvio:
+1. Apri Impostazioni.
+2. Premi RILEVA E VERIFICA.
+3. Controlla che Python sia:
+   C:\Users\formi\miniconda3\envs\facefusion\python.exe
+4. Premi SALVA.

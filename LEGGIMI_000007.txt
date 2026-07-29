@@ -1,0 +1,24 @@
+ANDREA AI STUDIO - COMPLETE INTEGRATION 000007
+
+INSTALLAZIONE
+1. Estrai questa cartella dove preferisci.
+2. Copia l'intera cartella estratta dentro C:\Progetti\AndreaAIStudio
+   oppure esegui il BAT dalla cartella principale del progetto.
+3. Avvia AGGIORNA_COMPLETE_INTEGRATION_000007.bat.
+
+FUNZIONI
+- rilevamento diretto di C:\FaceFusion_Automatico\facefusion;
+- rilevamento Conda, venv e percorsi già supportati;
+- verifica CLI FaceFusion;
+- esecuzione headless reale;
+- log in tempo reale;
+- pulsante Interrompi;
+- file facefusion.log e run_plan.json;
+- apertura del video risultante;
+- backup automatico;
+- test automatici.
+
+NOTA
+La barra resta animata durante l'elaborazione perché FaceFusion non fornisce
+una percentuale universale affidabile in ogni fase. Il completamento viene
+confermato solo quando il processo termina con codice 0 e il file output esiste.

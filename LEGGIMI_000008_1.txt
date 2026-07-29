@@ -1,0 +1,45 @@
+ANDREA AI STUDIO - FACEFUSION RANKING 000008.1
+
+PROBLEMA CORRETTO
+
+Il connettore assegnava più punti a una cartella FaceFusion priva
+di Python locale perché trovava comunque l'ambiente Conda globale:
+
+C:\Users\formi\miniconda3\envs\facefusion\python.exe
+
+Di conseguenza, nel test, "facefusion-basic" veniva ordinato prima
+di "facefusion-local".
+
+NUOVA PRIORITÀ
+
+1. Ambiente locale nella cartella FaceFusion
+   venv, .venv oppure env
+
+2. Interprete proveniente dalla configurazione salvata
+
+3. Ambiente Conda dedicato FaceFusion
+
+4. Altri ambienti Conda compatibili
+
+IMPORTANTE
+
+Sul tuo PC FaceFusion continuerà a utilizzare correttamente:
+
+C:\Users\formi\miniconda3\envs\facefusion\python.exe
+
+La correzione modifica soltanto il criterio di classificazione quando
+vengono trovate più installazioni contemporaneamente.
+
+INSTALLAZIONE
+
+Estrai tutto in:
+
+C:\Progetti\AndreaAIStudio
+
+Poi esegui:
+
+.\AGGIORNA_FACEFUSION_RANKING_000008_1.bat
+
+Backup:
+
+C:\Progetti\AndreaAIStudio\backups\000008_1

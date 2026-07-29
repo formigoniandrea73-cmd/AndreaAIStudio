@@ -1,0 +1,19 @@
+ANDREA AI STUDIO - SMART DETECTION 000006
+
+1. Estrai tutti i file nella cartella principale del progetto.
+2. Conferma l'unione delle cartelle, senza cancellare altri file.
+3. Esegui AGGIORNA_SMART_DETECTION_000006.bat.
+
+La procedura crea automaticamente un backup in:
+backups\000006
+
+Il rilevamento cerca FaceFusion in:
+- variabili FACEFUSION_HOME e FACEFUSION_PATH;
+- ambienti restituiti da conda info --envs --json;
+- ambienti Conda comuni chiamati facefusion;
+- venv, .venv ed env;
+- PATH;
+- C:\FaceFusion, C:\facefusion, C:\Progetti, C:\AI;
+- Desktop, Documenti e Download dell'utente.
+
+Non esegue una scansione completa e lenta dell'intero disco.
